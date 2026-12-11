@@ -1,7 +1,7 @@
 
 import requests
 import numpy as np
-from pathlib import path
+from pathlib import Path
 
 # Ollama configuration
 OLLAMA = "http://localhost:11434"

@@ -90,6 +90,23 @@ print(f"Indexed {len(chunks)} chunks successfully.")
 
 
 # 5. Retrieve relevant documents
+norms = np.linalg.norm(chunk_vectors, axis=1, keepdims=True)
+norm_vectors = np.divide(chunk_vectors, norms, out=np.zeros_like(chunk_vectors), where=norms > 0)
+
+def retrieve(question, k=4):
+    q = embed([f"search_query: {question}"])[0]
+    q_norm = np.linalg.norm(q)
+    if q_norm == 0:
+        return []
+    q = q / q_norm
+
+    scores = norm_vectors @ q
+    top_indices = np.argsort(scores)[::-1][:k]
+
+    for rank, idx in enumerate(top_indices, start=1):
+        print(f"[#{rank} | score={scores[idx]:.3f}] {chunks[idx][:120]!r}")
+
+    return [chunks[i] for i in top_indices]
 
 
 # 6. Chatbot using while loop
@@ -138,7 +155,7 @@ Answer:
             # Get answer from Ollama
             answer = ask_llm(prompt)
 
-            print("\n===== AI RESPONSE =====")
+            print("\n=====  RESPONSE =====")
             print(answer)
 
         except requests.exceptions.RequestException as e:

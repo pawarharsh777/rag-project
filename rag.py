@@ -42,6 +42,22 @@ def ask_llm(prompt):
     r.raise_for_status()
 
     return r.json()["message"]["content"]
+    
+
+def retrieve(question, k=4):
+    q = embed([f"search_query: {question}"])[0]
+    q_norm = np.linalg.norm(q)
+    if q_norm == 0:
+        return []
+    q = q / q_norm
+
+    scores = norm_vectors @ q
+    top_indices = np.argsort(scores)[::-1][:k]
+
+    for rank, idx in enumerate(top_indices, start=1):
+        print(f"[#{rank} | score={scores[idx]:.3f}] {chunks[idx][:120]!r}")
+
+    return [chunks[i] for i in top_indices]
 
 
 # 3. Load documents
@@ -74,18 +90,6 @@ print(f"Indexed {len(chunks)} chunks successfully.")
 
 
 # 5. Retrieve relevant documents
-def retrieve(question, k=4):
-
-    q = embed([question])[0]
-
-    scores = (chunk_vectors @ q) / (
-        np.linalg.norm(chunk_vectors, axis=1) *
-        np.linalg.norm(q)
-    )
-
-    top_indices = np.argsort(scores)[::-1][:k]
-
-    return [chunks[i] for i in top_indices]
 
 
 # 6. Chatbot using while loop
